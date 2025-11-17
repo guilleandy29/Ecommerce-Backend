@@ -1,107 +1,47 @@
-import Cart from '../dao/models/cart.model.js';
-import Product from '../dao/models/product.model.js';
+import CartManager from "../dao/managers/cart.manager.js";
+const cartManager = new CartManager();
 
-export const createCart = async (req, res, next) => {
-  try {
-    const cart = await Cart.create({ products: [] });
-    res.status(201).json({ status: 'success', payload: cart });
-  } catch (err) {
-    next(err);
-  }
+export const createCart = async (req, res) => {
+    const cart = await cartManager.create();
+    res.json({ status: "success", cart });
 };
 
-export const getCartProducts = async (req, res, next) => {
-  try {
-    const cid = req.params.cid;
-    const cart = await Cart.findById(cid).populate('products.product').exec();
-    if (!cart) return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
-    res.json({ status: 'success', payload: cart.products });
-  } catch (err) {
-    next(err);
-  }
+export const getCart = async (req, res) => {
+    const { cid } = req.params;
+    const cart = await cartManager.getById(cid);
+    if (!cart) return res.status(404).json({ error: "Carrito no encontrado" });
+    res.json({ status: "success", cart });
 };
 
-export const addProductToCart = async (req, res, next) => {
-  try {
+export const addProduct = async (req, res) => {
     const { cid, pid } = req.params;
-    const cart = await Cart.findById(cid).exec();
-    if (!cart) return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
-    const product = await Product.findById(pid).exec();
-    if (!product) return res.status(404).json({ status: 'error', message: 'Producto no encontrado' });
-
-    const existing = cart.products.find(p => p.product.toString() === pid);
-    if (existing) {
-      existing.quantity += 1;
-    } else {
-      cart.products.push({ product: pid, quantity: 1 });
-    }
-    await cart.save();
-    const populated = await cart.populate('products.product');
-    res.json({ status: 'success', payload: populated.products });
-  } catch (err) {
-    next(err);
-  }
+    const cart = await cartManager.addProduct(cid, pid);
+    if (!cart) return res.status(404).json({ error: "Carrito no encontrado" });
+    res.json({ status: "success", cart });
 };
 
-export const updateCartProducts = async (req, res, next) => {
-  try {
-    const cid = req.params.cid;
-    const productsArray = req.body.products; // expected [{product: id, quantity: n}, ...]
-    const cart = await Cart.findById(cid).exec();
-    if (!cart) return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
-
-    // replace products
-    cart.products = productsArray.map(p => ({ product: p.product, quantity: p.quantity }));
-    await cart.save();
-    const populated = await cart.populate('products.product');
-    res.json({ status: 'success', payload: populated.products });
-  } catch (err) {
-    next(err);
-  }
+export const updateCart = async (req, res) => {
+    const { cid } = req.params;
+    const { products } = req.body;
+    const cart = await cartManager.updateProducts(cid, products);
+    res.json({ status: "success", cart });
 };
 
-export const updateProductQuantity = async (req, res, next) => {
-  try {
+export const updateQuantity = async (req, res) => {
     const { cid, pid } = req.params;
     const { quantity } = req.body;
-    const cart = await Cart.findById(cid).exec();
-    if (!cart) return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
-
-    const existing = cart.products.find(p => p.product.toString() === pid);
-    if (!existing) return res.status(404).json({ status: 'error', message: 'Producto no encontrado en carrito' });
-
-    existing.quantity = quantity;
-    await cart.save();
-    const populated = await cart.populate('products.product');
-    res.json({ status: 'success', payload: populated.products });
-  } catch (err) {
-    next(err);
-  }
+    const cart = await cartManager.updateQuantity(cid, pid, quantity);
+    res.json({ status: "success", cart });
 };
 
-export const deleteProductFromCart = async (req, res, next) => {
-  try {
+export const deleteProduct = async (req, res) => {
     const { cid, pid } = req.params;
-    const cart = await Cart.findById(cid).exec();
-    if (!cart) return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
-
-    cart.products = cart.products.filter(p => p.product.toString() !== pid);
-    await cart.save();
-    res.json({ status: 'success' });
-  } catch (err) {
-    next(err);
-  }
+    const cart = await cartManager.deleteProduct(cid, pid);
+    res.json({ status: "success", cart });
 };
 
-export const clearCart = async (req, res, next) => {
-  try {
-    const cid = req.params.cid;
-    const cart = await Cart.findById(cid).exec();
-    if (!cart) return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
-    cart.products = [];
-    await cart.save();
-    res.json({ status: 'success' });
-  } catch (err) {
-    next(err);
-  }
+export const emptyCart = async (req, res) => {
+    const { cid } = req.params;
+    const cart = await cartManager.empty(cid);
+    res.json({ status: "success", cart });
 };
